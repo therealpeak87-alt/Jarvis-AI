@@ -1,0 +1,1299 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S.</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#020100;
+ color:#ffad55;
+ font-family:Arial,sans-serif;
+ overflow:hidden;
+}
+
+#scene{
+ position:fixed;
+ inset:0;
+ z-index:0;
+}
+
+#scene canvas{
+ display:block;
+ filter:
+ drop-shadow(0 0 12px #ff4b00)
+ drop-shadow(0 0 28px #ff3700)
+ drop-shadow(0 0 55px #ff5a00);
+}
+
+.hud{
+ position:fixed;
+ inset:0;
+ pointer-events:none;
+ z-index:2;
+}
+
+.top{
+ position:absolute;
+ top:22px;
+ left:24px;
+}
+
+.brand{
+ font-size:20px;
+ letter-spacing:6px;
+ color:#ffb34f;
+ text-shadow:0 0 12px #ff6500,0 0 28px #ff4300;
+}
+
+.subtitle{
+ font-size:9px;
+ letter-spacing:3px;
+ color:#d36b23;
+ margin-top:7px;
+}
+
+.menuButton{
+ position:absolute;
+ top:19px;
+ right:22px;
+ pointer-events:auto;
+ background:#100700dd;
+ border:1px solid #b95113;
+ color:#ffad55;
+ padding:11px 15px;
+ font-size:20px;
+ cursor:pointer;
+}
+
+.corner{
+ position:absolute;
+ width:35px;
+ height:35px;
+ border-color:#ff781c;
+ opacity:.65;
+ pointer-events:none;
+}
+
+.tl{top:15px;left:15px;border-top:1px solid;border-left:1px solid}
+.tr{top:15px;right:15px;border-top:1px solid;border-right:1px solid}
+.bl{bottom:15px;left:15px;border-bottom:1px solid;border-left:1px solid}
+.br{bottom:15px;right:15px;border-bottom:1px solid;border-right:1px solid}
+
+/* SIDEBAR */
+
+.sidebar{
+ position:fixed;
+ z-index:20;
+ top:0;
+ left:0;
+ bottom:0;
+ width:290px;
+ max-width:85vw;
+ background:#080402f5;
+ border-right:1px solid #a94b18;
+ transform:translateX(-105%);
+ transition:transform .3s ease;
+ display:flex;
+ flex-direction:column;
+ box-shadow:10px 0 40px #000a;
+}
+
+.sidebar.open{
+ transform:translateX(0);
+}
+
+.sidebarHeader{
+ padding:20px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ border-bottom:1px solid #71320f;
+}
+
+.sidebarTitle{
+ letter-spacing:3px;
+ font-size:14px;
+ color:#ffad55;
+}
+
+.closeButton{
+ background:none;
+ border:none;
+ font-size:23px;
+ padding:4px 10px;
+}
+
+.newChat{
+ margin:15px;
+ padding:14px;
+ border:1px solid #c65b19;
+ background:#180900;
+ color:#ffbd72;
+ cursor:pointer;
+ text-align:left;
+ letter-spacing:1px;
+}
+
+.newChat:hover{
+ background:#351300;
+}
+
+.historyHeading{
+ padding:8px 18px;
+ font-size:10px;
+ letter-spacing:3px;
+ color:#a86a42;
+}
+
+.historyList{
+ flex:1;
+ overflow-y:auto;
+ padding:5px 12px 20px;
+}
+
+.historyItem{
+ display:flex;
+ align-items:center;
+ gap:5px;
+ margin-bottom:5px;
+ border:1px solid transparent;
+ border-radius:5px;
+}
+
+.historyItem.active{
+ background:#251004;
+ border-color:#78360f;
+}
+
+.historySelect{
+ flex:1;
+ min-width:0;
+ padding:13px 10px;
+ background:transparent;
+ border:none;
+ color:#f2c49a;
+ text-align:left;
+ font-size:13px;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+ letter-spacing:0;
+}
+
+.deleteChat{
+ padding:9px;
+ border:none;
+ background:transparent;
+ color:#a65c35;
+ font-size:16px;
+}
+
+.deleteChat:hover{
+ color:#ff6a32;
+}
+
+.sidebarFooter{
+ padding:15px;
+ border-top:1px solid #71320f;
+ color:#8c5636;
+ font-size:10px;
+ letter-spacing:2px;
+ text-align:center;
+}
+
+/* BACKDROP */
+
+.backdrop{
+ position:fixed;
+ inset:0;
+ background:#0009;
+ z-index:15;
+ display:none;
+}
+
+.backdrop.show{
+ display:block;
+}
+
+/* CHAT */
+
+.chat{
+ position:fixed;
+ z-index:5;
+ left:50%;
+ bottom:20px;
+ transform:translateX(-50%);
+ width:min(760px,94vw);
+ height:calc(100% - 115px);
+ display:flex;
+ flex-direction:column;
+ pointer-events:none;
+}
+
+.messages{
+ flex:1;
+ overflow-y:auto;
+ padding:100px 10px 20px;
+ pointer-events:auto;
+ display:flex;
+ flex-direction:column;
+ gap:18px;
+ scrollbar-width:thin;
+ scrollbar-color:#8c3b12 transparent;
+}
+
+.welcome{
+ margin:auto;
+ text-align:center;
+ color:#ffbd78;
+ text-shadow:0 0 18px #ff4b00;
+}
+
+.welcome h2{
+ font-size:24px;
+ letter-spacing:4px;
+}
+
+.welcome p{
+ color:#c27a45;
+ font-size:13px;
+ letter-spacing:1px;
+}
+
+.message{
+ max-width:85%;
+ padding:13px 16px;
+ line-height:1.65;
+ font-size:14px;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+ border-radius:12px;
+ animation:appear .2s ease;
+}
+
+@keyframes appear{
+ from{opacity:0;transform:translateY(8px)}
+ to{opacity:1;transform:translateY(0)}
+}
+
+.message.user{
+ align-self:flex-end;
+ background:#542307eF;
+ border:1px solid #a84c18;
+ color:#ffe0bd;
+ border-bottom-right-radius:3px;
+}
+
+.message.ai{
+ align-self:flex-start;
+ background:#100701ed;
+ border:1px solid #78350f;
+ color:#ffdfbd;
+ border-bottom-left-radius:3px;
+}
+
+.messageLabel{
+ display:block;
+ color:#ff9c48;
+ font-size:9px;
+ letter-spacing:2px;
+ margin-bottom:6px;
+}
+
+.message.ai .messageLabel{
+ color:#ffad55;
+}
+
+.typing{
+ color:#ff9b52;
+ font-size:12px;
+ letter-spacing:2px;
+ padding:10px;
+ align-self:flex-start;
+}
+
+/* INPUT */
+
+.inputArea{
+ pointer-events:auto;
+ background:#080402ed;
+ border:1px solid #b95113;
+ border-radius:12px;
+ padding:8px;
+ box-shadow:0 0 25px #ff510025;
+}
+
+.inputRow{
+ display:flex;
+ align-items:flex-end;
+ gap:8px;
+}
+
+textarea{
+ flex:1;
+ min-width:0;
+ resize:none;
+ max-height:120px;
+ background:transparent;
+ color:#fff0cc;
+ border:none;
+ outline:none;
+ padding:12px;
+ font-family:Arial,sans-serif;
+ font-size:14px;
+ line-height:1.5;
+}
+
+textarea::placeholder{
+ color:#a86a42;
+}
+
+.sendButton{
+ background:#271004;
+ border:1px solid #d66b20;
+ color:#ffbd72;
+ padding:13px 17px;
+ font-size:11px;
+ letter-spacing:2px;
+ border-radius:7px;
+ cursor:pointer;
+}
+
+.sendButton:active{
+ background:#71300a;
+}
+
+.sendButton:disabled{
+ opacity:.5;
+}
+
+.inputHint{
+ text-align:center;
+ color:#825032;
+ font-size:9px;
+ padding-top:7px;
+ letter-spacing:1px;
+}
+
+#error{
+ display:none;
+ position:fixed;
+ top:45%;
+ left:8%;
+ right:8%;
+ text-align:center;
+ color:#ffb36c;
+ background:#160800;
+ padding:16px;
+ border:1px solid #a94b12;
+ z-index:30;
+}
+
+@media(max-width:600px){
+ .brand{font-size:16px;letter-spacing:4px}
+ .subtitle{font-size:8px}
+ .chat{width:94vw;height:calc(100% - 105px);bottom:12px}
+ .messages{padding-top:85px}
+ .message{max-width:92%;font-size:13px}
+ .menuButton{top:17px;right:18px}
+ textarea{font-size:13px}
+ .sendButton{padding:12px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="scene"></div>
+
+<div id="error">
+3D engine could not load. Check your internet connection and reload.
+</div>
+
+<!-- SIDEBAR -->
+
+<div class="backdrop" id="backdrop" onclick="toggleSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+
+ <div class="sidebarHeader">
+  <div class="sidebarTitle">J.A.R.V.I.S.</div>
+  <button class="closeButton" onclick="toggleSidebar()">×</button>
+ </div>
+
+ <button class="newChat" onclick="newChat()">
+  ＋ &nbsp; New Conversation
+ </button>
+
+ <div class="historyHeading">YOUR CONVERSATIONS</div>
+
+ <div class="historyList" id="historyList"></div>
+
+ <div class="sidebarFooter">
+  PERSONAL AI INTERFACE
+ </div>
+
+</aside>
+
+<!-- HUD -->
+
+<div class="hud">
+
+ <div class="corner tl"></div>
+ <div class="corner tr"></div>
+ <div class="corner bl"></div>
+ <div class="corner br"></div>
+
+ <div class="top">
+  <div class="brand">J.A.R.V.I.S.</div>
+  <div class="subtitle">DEVELOPER_EDITION</div>
+ </div>
+
+ <button class="menuButton" onclick="toggleSidebar()">☰</button>
+
+</div>
+
+<!-- CHAT -->
+
+<div class="chat">
+
+ <div class="messages" id="messages">
+
+  <div class="welcome" id="welcome">
+   <h2>J.A.R.V.I.S.</h2>
+   <p>HOW CAN I ASSIST YOU?</p>
+  </div>
+
+ </div>
+
+ <div class="inputArea">
+
+  <div class="inputRow">
+
+   <textarea
+    id="message"
+    rows="1"
+    placeholder="Message J.A.R.V.I.S..."
+   ></textarea>
+
+   <button
+    class="sendButton"
+    id="sendButton"
+    onclick="sendMessage()"
+   >SEND</button>
+
+  </div>
+
+  <div class="inputHint">
+   J.A.R.V.I.S. PERSONAL ARTIFICIAL INTELLIGENCE
+  </div>
+
+ </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+
+<script>
+
+/* =================================
+   BACKEND
+================================= */
+
+const WEB_APP_URL =
+"https://script.google.com/macros/s/AKfycbz5Dvthqxi-jSTSsIEW604OgJLPBArpARaypJpWE4BKei0pOs35LKXHz571kKEFcBgu/exec";
+
+/* =================================
+   LOCAL CHAT STORAGE
+================================= */
+
+const STORAGE_KEY="jarvis_conversations_v1";
+
+let conversations=[];
+let currentChatId=null;
+let busy=false;
+
+const input=document.getElementById("message");
+const messagesBox=document.getElementById("messages");
+const sendButton=document.getElementById("sendButton");
+
+function createId(){
+ return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+}
+
+function saveChats(){
+ try{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(conversations));
+ }catch(e){
+  console.error("Could not save conversations",e);
+ }
+}
+
+function loadChats(){
+
+ try{
+  const saved=localStorage.getItem(STORAGE_KEY);
+  conversations=saved?JSON.parse(saved):[];
+
+  if(!Array.isArray(conversations))conversations=[];
+
+ }catch(e){
+  conversations=[];
+ }
+
+ if(conversations.length){
+  currentChatId=conversations[0].id;
+  renderChat();
+ }else{
+  newChat();
+ }
+
+ renderHistory();
+}
+
+function getCurrentChat(){
+ return conversations.find(c=>c.id===currentChatId);
+}
+
+/* =================================
+   CREATE NEW CHAT
+================================= */
+
+function newChat(){
+
+ if(busy)return;
+
+ const chat={
+  id:createId(),
+  title:"New Conversation",
+  messages:[],
+  history:[],
+  created:Date.now(),
+  updated:Date.now()
+ };
+
+ conversations.unshift(chat);
+ currentChatId=chat.id;
+
+ saveChats();
+ renderChat();
+ renderHistory();
+ closeSidebar();
+
+ input.value="";
+ input.focus();
+}
+
+/* =================================
+   AUTOMATIC CHAT TITLES
+================================= */
+
+function createTitle(text){
+
+ text=text.trim().replace(/\s+/g," ");
+
+ if(!text)return "New Conversation";
+
+ if(text.length>35){
+  return text.substring(0,35).trim()+"...";
+ }
+
+ return text;
+}
+
+/* =================================
+   SIDEBAR
+================================= */
+
+function toggleSidebar(){
+
+ const sidebar=document.getElementById("sidebar");
+ const backdrop=document.getElementById("backdrop");
+
+ sidebar.classList.toggle("open");
+ backdrop.classList.toggle("show");
+
+}
+
+function closeSidebar(){
+
+ document.getElementById("sidebar").classList.remove("open");
+ document.getElementById("backdrop").classList.remove("show");
+
+}
+
+function renderHistory(){
+
+ const list=document.getElementById("historyList");
+ list.innerHTML="";
+
+ conversations.sort((a,b)=>b.updated-a.updated);
+
+ conversations.forEach(chat=>{
+
+  const item=document.createElement("div");
+  item.className="historyItem";
+
+  if(chat.id===currentChatId){
+   item.classList.add("active");
+  }
+
+  const select=document.createElement("button");
+  select.className="historySelect";
+  select.textContent=chat.title;
+
+  select.onclick=()=>openChat(chat.id);
+
+  const remove=document.createElement("button");
+  remove.className="deleteChat";
+  remove.textContent="×";
+  remove.title="Delete conversation";
+
+  remove.onclick=(e)=>{
+   e.stopPropagation();
+   deleteChat(chat.id);
+  };
+
+  item.appendChild(select);
+  item.appendChild(remove);
+
+  list.appendChild(item);
+
+ });
+
+}
+
+function openChat(id){
+
+ if(busy)return;
+
+ currentChatId=id;
+ renderChat();
+ renderHistory();
+ closeSidebar();
+
+}
+
+/* =================================
+   DELETE CHAT
+================================= */
+
+function deleteChat(id){
+
+ if(busy)return;
+
+ conversations=conversations.filter(c=>c.id!==id);
+
+ if(currentChatId===id){
+
+  currentChatId=
+   conversations.length?conversations[0].id:null;
+
+ }
+
+ if(!currentChatId){
+  newChat();
+  return;
+ }
+
+ saveChats();
+ renderChat();
+ renderHistory();
+
+}
+
+/* =================================
+   DISPLAY MESSAGES
+================================= */
+
+function addMessage(role,text){
+
+ const welcome=document.getElementById("welcome");
+
+ if(welcome)welcome.remove();
+
+ const message=document.createElement("div");
+ message.className="message "+(role==="user"?"user":"ai");
+
+ const label=document.createElement("span");
+ label.className="messageLabel";
+ label.textContent=role==="user"?"YOU":"J.A.R.V.I.S.";
+
+ const content=document.createElement("div");
+ content.textContent=text;
+
+ message.appendChild(label);
+ message.appendChild(content);
+
+ messagesBox.appendChild(message);
+
+ messagesBox.scrollTop=messagesBox.scrollHeight;
+
+}
+
+function renderChat(){
+
+ messagesBox.innerHTML="";
+
+ const chat=getCurrentChat();
+
+ if(!chat||!chat.messages.length){
+
+  const welcome=document.createElement("div");
+  welcome.className="welcome";
+  welcome.id="welcome";
+
+  const heading=document.createElement("h2");
+  heading.textContent="J.A.R.V.I.S.";
+
+  const subtitle=document.createElement("p");
+  subtitle.textContent="HOW MAY I ASSIST YOU?";
+
+  welcome.appendChild(heading);
+  welcome.appendChild(subtitle);
+
+  messagesBox.appendChild(welcome);
+
+  return;
+ }
+
+ chat.messages.forEach(message=>{
+  addMessage(message.role,message.text);
+ });
+
+ messagesBox.scrollTop=messagesBox.scrollHeight;
+
+}
+
+/* =================================
+   TYPING INDICATOR
+================================= */
+
+function showTyping(){
+
+ const typing=document.createElement("div");
+ typing.className="typing";
+ typing.id="typing";
+ typing.textContent="J.A.R.V.I.S. IS THINKING...";
+
+ messagesBox.appendChild(typing);
+ messagesBox.scrollTop=messagesBox.scrollHeight;
+
+}
+
+function removeTyping(){
+
+ const typing=document.getElementById("typing");
+ if(typing)typing.remove();
+
+}
+
+/* =================================
+   SEND MESSAGE
+================================= */
+
+input.addEventListener("keydown",e=>{
+
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+
+});
+
+input.addEventListener("input",()=>{
+ input.style.height="auto";
+ input.style.height=Math.min(input.scrollHeight,120)+"px";
+});
+
+async function sendMessage(){
+
+ const message=input.value.trim();
+
+ if(!message||busy)return;
+
+ if(!currentChatId){
+  const chat={
+   id:createId(),
+   title:"New Conversation",
+   messages:[],
+   history:[],
+   created:Date.now(),
+   updated:Date.now()
+  };
+
+  conversations.unshift(chat);
+  currentChatId=chat.id;
+ }
+
+ const chat=getCurrentChat();
+
+ if(!chat)return;
+
+ busy=true;
+
+ sendButton.disabled=true;
+ sendButton.textContent="WAIT";
+
+ input.value="";
+ input.style.height="auto";
+
+ /* Save user message */
+
+ if(chat.messages.length===0){
+  chat.title=createTitle(message);
+ }
+
+ chat.messages.push({
+  role:"user",
+  text:message
+ });
+
+ chat.history.push({
+  role:"user",
+  parts:[{text:message}]
+ });
+
+ chat.updated=Date.now();
+
+ saveChats();
+ renderChat();
+ renderHistory();
+
+ showTyping();
+
+ try{
+
+  const response=await fetch(WEB_APP_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"text/plain;charset=utf-8"
+   },
+   body:JSON.stringify({
+
+    message:message,
+
+    history:chat.history.slice(-20)
+
+   })
+  });
+
+  if(!response.ok){
+   throw new Error("Server returned "+response.status);
+  }
+
+  const data=await response.json();
+
+  if(data.success===false){
+   throw new Error(data.error||"Server error");
+  }
+
+  const answer=data.reply||data.text||"No response received.";
+
+  removeTyping();
+
+  /* Save AI response */
+
+  chat.messages.push({
+   role:"model",
+   text:answer
+  });
+
+  chat.history.push({
+   role:"model",
+   parts:[{text:answer}]
+  });
+
+  chat.updated=Date.now();
+
+  saveChats();
+
+  addMessage("model",answer);
+
+  renderHistory();
+
+ }catch(error){
+
+  removeTyping();
+
+  const errorText=
+   "Connection error: "+error.message;
+
+  chat.messages.push({
+   role:"model",
+   text:errorText
+  });
+
+  chat.history.push({
+   role:"model",
+   parts:[{text:errorText}]
+  });
+
+  saveChats();
+
+  addMessage("model",errorText);
+
+ }finally{
+
+  busy=false;
+  sendButton.disabled=false;
+  sendButton.textContent="SEND";
+
+  input.focus();
+
+ }
+
+}
+
+/* =================================
+   LOAD SAVED CONVERSATIONS
+================================= */
+
+loadChats();
+
+</script>
+
+<!-- THREE.JS REACTOR -->
+
+<script>
+
+if(!window.THREE){
+
+ document.getElementById("error").style.display="block";
+
+}else{
+
+const scene=new THREE.Scene();
+
+const camera=new THREE.PerspectiveCamera(
+ 48,
+ window.innerWidth/window.innerHeight,
+ 0.1,
+ 100
+);
+
+camera.position.set(0,0,10.5);
+
+const renderer=new THREE.WebGLRenderer({
+ antialias:true,
+ alpha:true,
+ powerPreference:"high-performance"
+});
+
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+renderer.setClearColor(0x000000,0);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.3;
+
+document.getElementById("scene").appendChild(renderer.domElement);
+
+/* LIGHTING */
+
+scene.add(new THREE.AmbientLight(0xff4c08,0.8));
+
+const fireLight=new THREE.PointLight(0xff5100,95,22);
+fireLight.position.set(0,0,2);
+scene.add(fireLight);
+
+const orangeLight=new THREE.PointLight(0xff8500,65,18);
+orangeLight.position.set(-4,3,2);
+scene.add(orangeLight);
+
+const backLight=new THREE.PointLight(0xff2600,70,18);
+backLight.position.set(3,-3,-3);
+scene.add(backLight);
+
+const reactor=new THREE.Group();
+scene.add(reactor);
+
+/* CENTRAL CORE */
+
+const core=new THREE.Mesh(
+ new THREE.IcosahedronGeometry(0.58,3),
+ new THREE.MeshStandardMaterial({
+  color:0xff8a16,
+  emissive:0xff3500,
+  emissiveIntensity:3.8,
+  metalness:0.65,
+  roughness:0.15
+ })
+);
+
+reactor.add(core);
+
+const innerCore=new THREE.Mesh(
+ new THREE.SphereGeometry(0.36,32,32),
+ new THREE.MeshBasicMaterial({color:0xfff0d0})
+);
+
+reactor.add(innerCore);
+
+/* WIRE SPHERES */
+
+for(let i=0;i<3;i++){
+
+ const shell=new THREE.Mesh(
+  new THREE.SphereGeometry(0.76+i*0.15,32,32),
+  new THREE.MeshBasicMaterial({
+   color:0xff5900,
+   wireframe:true,
+   transparent:true,
+   opacity:0.17
+  })
+ );
+
+ reactor.add(shell);
+
+}
+
+/* EIGHT GLOWING RINGS */
+
+const rings=[];
+
+const ringColors=[
+ 0xff4a00,
+ 0xff6500,
+ 0xff8500,
+ 0xff3a00,
+ 0xff7200,
+ 0xff5000,
+ 0xff9a18,
+ 0xff4600
+];
+
+for(let i=0;i<8;i++){
+
+ const group=new THREE.Group();
+ const radius=1.55+i*0.22;
+
+ const body=new THREE.Mesh(
+  new THREE.TorusGeometry(radius,0.025,16,240),
+  new THREE.MeshStandardMaterial({
+   color:ringColors[i],
+   emissive:0xff4200,
+   emissiveIntensity:4.5,
+   metalness:0.55,
+   roughness:0.13
+  })
+ );
+
+ group.add(body);
+
+ const hotLine=new THREE.Mesh(
+  new THREE.TorusGeometry(radius,0.008,10,240),
+  new THREE.MeshBasicMaterial({color:0xffe0a0})
+ );
+
+ group.add(hotLine);
+
+ const glowSettings=[
+  [0.10,0.35,0xff5000],
+  [0.22,0.19,0xff3000],
+  [0.38,0.09,0xff7900],
+  [0.55,0.035,0xff3800]
+ ];
+
+ glowSettings.forEach(setting=>{
+
+  const glow=new THREE.Mesh(
+   new THREE.TorusGeometry(radius,setting[0],16,240),
+   new THREE.MeshBasicMaterial({
+    color:setting[2],
+    transparent:true,
+    opacity:setting[1],
+    blending:THREE.AdditiveBlending,
+    depthWrite:false
+   })
+  );
+
+  group.add(glow);
+
+ });
+
+ for(let j=0;j<3;j++){
+
+  const node=new THREE.Mesh(
+   new THREE.SphereGeometry(j===0?0.055:0.028,12,12),
+   new THREE.MeshBasicMaterial({color:0xfff0cb})
+  );
+
+  node.position.set(
+   radius*Math.cos(j*Math.PI*2/3),
+   radius*Math.sin(j*Math.PI*2/3),
+   0
+  );
+
+  group.add(node);
+
+ }
+
+ group.rotation.x=i*0.53;
+ group.rotation.y=i*0.79;
+ group.rotation.z=i*0.31;
+
+ reactor.add(group);
+
+ rings.push({
+  group:group,
+  body:body,
+  speed:0.0015+i*0.00045,
+  direction:i%2===0?1:-1
+ });
+
+}
+
+/* INNER ORBITS */
+
+const innerOrbits=[];
+
+for(let i=0;i<3;i++){
+
+ const orbit=new THREE.Mesh(
+  new THREE.TorusGeometry(1.15+i*0.13,0.009,8,150),
+  new THREE.MeshBasicMaterial({
+   color:0xff9b32,
+   transparent:true,
+   opacity:0.8
+  })
+ );
+
+ orbit.rotation.x=i*1.1;
+ orbit.rotation.y=i*0.8;
+
+ reactor.add(orbit);
+ innerOrbits.push(orbit);
+
+}
+
+/* PARTICLES */
+
+const particleCount=850;
+const positions=new Float32Array(particleCount*3);
+
+for(let i=0;i<particleCount;i++){
+
+ const r=2.2+Math.random()*4.8;
+ const theta=Math.random()*Math.PI*2;
+ const phi=Math.acos(2*Math.random()-1);
+
+ positions[i*3]=r*Math.sin(phi)*Math.cos(theta);
+ positions[i*3+1]=r*Math.sin(phi)*Math.sin(theta);
+ positions[i*3+2]=r*Math.cos(phi);
+
+}
+
+const particleGeometry=new THREE.BufferGeometry();
+
+particleGeometry.setAttribute(
+ "position",
+ new THREE.BufferAttribute(positions,3)
+);
+
+const particles=new THREE.Points(
+ particleGeometry,
+ new THREE.PointsMaterial({
+  color:0xff7925,
+  size:0.025,
+  transparent:true,
+  opacity:0.8,
+  blending:THREE.AdditiveBlending
+ })
+);
+
+scene.add(particles);
+
+/* MOUSE MOVEMENT */
+
+let targetX=0;
+let targetY=0;
+let clock=0;
+
+window.addEventListener("mousemove",e=>{
+
+ targetX=(e.clientX/window.innerWidth-0.5)*0.45;
+ targetY=(e.clientY/window.innerHeight-0.5)*0.35;
+
+});
+
+window.addEventListener("touchmove",e=>{
+
+ if(e.touches.length){
+
+  targetX=(e.touches[0].clientX/window.innerWidth-0.5)*0.45;
+  targetY=(e.touches[0].clientY/window.innerHeight-0.5)*0.35;
+
+ }
+
+},{passive:true});
+
+/* ANIMATION */
+
+function animate(){
+
+ requestAnimationFrame(animate);
+ clock+=0.01;
+
+ rings.forEach((r,i)=>{
+
+  r.group.rotation.x+=r.speed*r.direction;
+  r.group.rotation.y+=r.speed*0.7;
+  r.group.rotation.z+=r.speed*0.35*r.direction;
+
+  r.body.material.emissiveIntensity=
+   3.2+(Math.sin(clock*3+i)*0.5+0.5)*2.5;
+
+ });
+
+ innerOrbits.forEach((o,i)=>{
+  o.rotation.x+=0.002*(i+1);
+  o.rotation.y-=0.0015*(i+1);
+ });
+
+ core.rotation.x+=0.003;
+ core.rotation.y+=0.004;
+
+ innerCore.rotation.y-=0.003;
+
+ particles.rotation.y+=0.0003;
+ particles.rotation.x+=0.00015;
+
+ reactor.rotation.y+=(targetX-reactor.rotation.y)*0.025;
+ reactor.rotation.x+=(-targetY-reactor.rotation.x)*0.025;
+
+ const pulse=1+Math.sin(clock*2)*0.025;
+ core.scale.setScalar(pulse);
+
+ fireLight.intensity=90+Math.sin(clock*3)*18;
+
+ renderer.render(scene,camera);
+
+}
+
+animate();
+
+/* RESIZE */
+
+window.addEventListener("resize",()=>{
+
+ camera.aspect=window.innerWidth/window.innerHeight;
+ camera.position.z=window.innerWidth<600?12:10.5;
+ camera.updateProjectionMatrix();
+
+ renderer.setSize(window.innerWidth,window.innerHeight);
+
+});
+
+}
+
+</script>
+
+</body>
+</html>
